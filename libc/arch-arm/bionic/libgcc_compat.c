@@ -129,6 +129,7 @@
     XX(__aeabi_ui2f)         \
     XX(__aeabi_ul2d)         \
     XX(__aeabi_ul2f)         \
+    XX(__aeabi_unwind_cpp_pr1) \
     XX(__cmpdf2)             \
     XX(__divdf3)             \
     XX(__divsf3)             \

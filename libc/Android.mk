@@ -233,6 +233,8 @@ libc_bionic_src_files := \
     bionic/setlocale.cpp \
     bionic/signalfd.cpp \
     bionic/sigwait.cpp \
+    bionic/sigemptyset.cpp \
+    bionic/sigaddset.cpp \
     bionic/statvfs.cpp \
     bionic/strerror.cpp \
     bionic/strerror_r.cpp \
@@ -243,6 +245,7 @@ libc_bionic_src_files := \
     bionic/tmpfile.cpp \
     bionic/wait.cpp \
     bionic/wchar.cpp \
+    bionic/rand.cpp \
 
 libc_tzcode_src_files := \
     tzcode/asctime.c \

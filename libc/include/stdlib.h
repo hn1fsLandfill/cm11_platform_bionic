@@ -103,12 +103,9 @@ extern void arc4random_stir(void);
 extern void arc4random_addrandom(unsigned char *, int);
 
 #define RAND_MAX 0x7fffffff
-static __inline__ int rand(void) {
-    return (int)lrand48();
-}
-static __inline__ void srand(unsigned int __s) {
-    srand48(__s);
-}
+// in Android 5, rand and srand aren't inlined
+int rand(void);
+void srand(unsigned int);
 static __inline__ long random(void)
 {
     return lrand48();
