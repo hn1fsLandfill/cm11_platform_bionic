@@ -41,6 +41,8 @@
 #include "pthread_internal.h"
 #include "thread_private.h"
 
+#define COND_SET_CLOCK(attr, c) ((attr) | (c << 1))
+
 extern void pthread_debug_mutex_lock_check(pthread_mutex_t *mutex);
 extern void pthread_debug_mutex_unlock_check(pthread_mutex_t *mutex);
 
@@ -1269,4 +1271,13 @@ int __pthread_settid(pthread_t thid, pid_t tid) {
   thread->tid = tid;
 
   return 0;
+}
+
+int pthread_condattr_setclock(pthread_condattr_t* attr, clockid_t clock) {
+    if (clock != CLOCK_MONOTONIC && clock != CLOCK_REALTIME) {
+        return EINVAL;
+    }
+
+    *attr = COND_SET_CLOCK(*attr, clock);
+    return 0;
 }

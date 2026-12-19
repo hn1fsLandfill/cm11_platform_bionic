@@ -151,6 +151,7 @@ libc_common_src_files := \
 	bionic/usleep.c \
 	bionic/utmp.c \
 	bionic/wcscoll.c \
+	bionic/lolipop_shims.c \
 	netbsd/gethnamaddr.c \
 	netbsd/inet/nsap_addr.c \
 	netbsd/resolv/__dn_comp.c \
@@ -247,6 +248,9 @@ libc_bionic_src_files := \
     bionic/wait.cpp \
     bionic/wchar.cpp \
     bionic/rand.cpp \
+    bionic/strtoull_l.cpp \
+    bionic/strtoll_l.cpp \
+    bionic/strtold_l.cpp
 
 libc_tzcode_src_files := \
     tzcode/asctime.c \
@@ -362,7 +366,9 @@ libc_upstream_netbsd_src_files := \
     upstream-netbsd/libc/string/strcoll.c \
     upstream-netbsd/libc/string/strxfrm.c \
     upstream-netbsd/libc/thread-stub/__isthreaded.c \
-    upstream-netbsd/libc/unistd/killpg.c \
+    upstream-netbsd/libc/unistd/killpg.c
+
+libc_upstream_musl_src_files := upstream-musl/src/stdlib/wcstod.c
 
 # Architecture specific source files go here
 # =========================================================
@@ -749,6 +755,28 @@ LOCAL_SYSTEM_SHARED_LIBRARIES :=
 
 include $(BUILD_STATIC_LIBRARY)
 
+# ========================================================
+# libc_musl.a - upstream musl C library code
+# ========================================================
+#
+# These files are built with the musl-compat.h header file
+# automatically included.
+
+include $(CLEAR_VARS)
+
+LOCAL_SRC_FILES := $(libc_upstream_musl_src_files)
+LOCAL_CFLAGS := \
+    $(libc_common_cflags) \
+    -I$(LOCAL_PATH)/upstream-musl \
+    -I$(LOCAL_PATH)/upstream-musl/include \
+    -include upstream-musl/musl-compat.h
+LOCAL_C_INCLUDES := $(libc_common_c_includes)
+LOCAL_MODULE := libc_musl
+LOCAL_ADDITIONAL_DEPENDENCIES := $(LOCAL_PATH)/Android.mk
+LOCAL_SYSTEM_SHARED_LIBRARIES :=
+
+include $(BUILD_STATIC_LIBRARY)
+
 
 # ========================================================
 # libc_netbsd.a - upstream NetBSD C library code
@@ -807,6 +835,7 @@ LOCAL_WHOLE_STATIC_LIBRARIES := \
     libc_bionic \
     libc_freebsd \
     libc_netbsd \
+    libc_musl \
     libc_tzcode
 LOCAL_SYSTEM_SHARED_LIBRARIES :=
 

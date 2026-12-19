@@ -31,6 +31,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
+#include <bionic_mbstate.h>
+#include <limits.h>
 
 /* stubs for wide-char functions */
 
@@ -177,6 +179,23 @@ size_t mbrtowc(wchar_t* pwc, const char* s, size_t n, mbstate_t* /*ps*/) {
   return (*s != 0);
 }
 
+int mbtowc(wchar_t* pwc, const char* s, size_t n) {
+  if (s == NULL) {
+    s   = "";
+    pwc = NULL;
+  }
+  if (n == 0) {
+    if (pwc) {
+      *pwc = 0;
+      return 0;
+    }
+  }
+  if (pwc) {
+    *pwc = *s;
+  }
+  return (*s != 0);
+}
+
 size_t mbsrtowcs(wchar_t* dst, const char** src, size_t len, mbstate_t* /*ps*/) {
   const char* s  = *src;
   const char* s2 = reinterpret_cast<const char*>(memchr(s, 0, len));
@@ -253,7 +272,17 @@ long int wcstol(const wchar_t* nptr, wchar_t** endptr, int base) {
   return strtol(reinterpret_cast<const char*>(nptr), reinterpret_cast<char**>(endptr), base);
 }
 
+// TODO should be fine for now
+extern "C" long long wcstoll(const wchar_t* nptr, wchar_t** endptr, int base) {
+  return strtol(reinterpret_cast<const char*>(nptr), reinterpret_cast<char**>(endptr), base);
+}
+
 unsigned long int wcstoul(const wchar_t* nptr, wchar_t** endptr, int base) {
+  return strtoul(reinterpret_cast<const char*>(nptr), reinterpret_cast<char**>(endptr), base);
+}
+
+// TODO should be fine for now
+extern "C" unsigned long long wcstoull(const wchar_t* nptr, wchar_t** endptr, int base) {
   return strtoul(reinterpret_cast<const char*>(nptr), reinterpret_cast<char**>(endptr), base);
 }
 
@@ -283,4 +312,74 @@ wctype_t wctype(const char* property) {
 
 int wcwidth(wchar_t wc) {
   return (wc > 0);
+}
+
+__LIBC_HIDDEN__ size_t reset_and_return_illegal(int _errno, __mbstate_t* ps) {
+  (void)ps;
+  errno = _errno;
+  // *(reinterpret_cast<uint32_t*>(ps->__seq)) = 0;
+  return __MB_ERR_ILLEGAL_SEQUENCE;
+}
+
+extern "C" size_t wcsnrtombs(char* dst, const wchar_t** src, size_t nwc, size_t len, mbstate_t* ps) {
+  static mbstate_t __private_state;
+  mbstate_t* state = (ps == NULL) ? &__private_state : ps;
+
+  if (!mbsinit(state)) {
+    return reset_and_return_illegal(EILSEQ, state);
+  }
+
+  char buf[MB_LEN_MAX];
+  size_t i, o, r;
+  if (dst == NULL) {
+    for (i = o = 0; i < nwc; i++, o += r) {
+      wchar_t wc = (*src)[i];
+      if (static_cast<uint32_t>(wc) < 0x80) {
+        // Fast path for plain ASCII characters.
+        if (wc == 0) {
+          return o;
+        }
+        r = 1;
+      } else {
+        r = wcrtomb(buf, wc, state);
+        if (r == __MB_ERR_ILLEGAL_SEQUENCE) {
+          return r;
+        }
+      }
+    }
+    return o;
+  }
+
+  for (i = o = 0; i < nwc && o < len; i++, o += r) {
+    wchar_t wc = (*src)[i];
+    if (static_cast<uint32_t>(wc) < 0x80) {
+      // Fast path for plain ASCII characters.
+      dst[o] = wc;
+      if (wc == 0) {
+        *src = NULL;
+        return o;
+      }
+      r = 1;
+    } else if (len - o >= sizeof(buf)) {
+      // Enough space to translate in-place.
+      r = wcrtomb(dst + o, wc, state);
+      if (r == __MB_ERR_ILLEGAL_SEQUENCE) {
+        *src += i;
+        return r;
+      }
+    } else {
+      // May not be enough space; use temp buffer.
+      r = wcrtomb(buf, wc, state);
+      if (r == __MB_ERR_ILLEGAL_SEQUENCE) {
+        *src += i;
+        return r;
+      }
+      if (r > len - o) {
+        break;
+      }
+      memcpy(dst + o, buf, r);
+    }
+  }
+  *src += i;
+  return o;
 }

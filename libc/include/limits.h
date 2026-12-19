@@ -83,6 +83,8 @@
 #define TMP_MAX                 308915776
 #endif /* __XPG_VISIBLE */
 
+#define MB_LEN_MAX 4
+
 #include <sys/limits.h>
 
 #if __POSIX_VISIBLE

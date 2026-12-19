@@ -31,6 +31,7 @@
 #include <pthread.h>
 #include <stdbool.h>
 #include <sys/cdefs.h>
+#include <linux/time.h>
 
 __BEGIN_DECLS
 
@@ -85,6 +86,8 @@ extern void __timer_table_start_stop(int  stop);
 extern void __bionic_atfork_run_prepare();
 extern void __bionic_atfork_run_child();
 extern void __bionic_atfork_run_parent();
+
+__LIBC_HIDDEN__ int __timespec_from_absolute(struct timespec*, const struct timespec*, clockid_t);
 
 __END_DECLS
 
